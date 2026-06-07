@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>住宅リアル支払いシミュレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+<style>
+* { box-sizing: border-box; }
+html,body { margin:0; padding:0; }
+body {
+  --paper:#f4f1ea; --paper2:#fbf9f3; --ink:#23211b; --sub:#5b5648; --line:#d8d2c4;
+  --indigo:#2b3a67; --indigo2:#6a7ba8; --clay:#b5532a; --green:#3f6b4c;
+  font-family:'Zen Kaku Gothic New',sans-serif; color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #ece7da 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(43,58,103,.035) 27px, rgba(43,58,103,.035) 28px),
+    var(--paper);
+}
+.wrap { min-height:100vh; padding:clamp(16px,4vw,40px); max-width:920px; margin:0 auto; }
+.hero { display:flex; gap:20px; align-items:flex-start; margin-bottom:28px; }
+.hero-mark { flex:none; width:64px; height:64px; border-radius:14px; background:var(--indigo); color:var(--paper2); display:grid; place-items:center; font-family:'Shippori Mincho B1',serif; font-size:32px; box-shadow:0 10px 24px -10px rgba(43,58,103,.6); margin-top:6px; }
+.kicker { font-size:11px; letter-spacing:.32em; color:var(--clay); margin:0 0 6px; font-weight:700; }
+.hero h1 { font-family:'Shippori Mincho B1',serif; font-weight:700; font-size:clamp(26px,5vw,40px); line-height:1.18; margin:0 0 10px; letter-spacing:.02em; }
+.lede { color:var(--sub); font-size:14px; line-height:1.7; margin:0; max-width:56ch; }
+.summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:26px; }
+.sum-card { background:var(--paper2); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:4px; }
+.sum-card.hilite { background:var(--indigo); border-color:var(--indigo); color:var(--paper2); }
+.sum-label { font-size:11px; letter-spacing:.08em; opacity:.85; }
+.sum-big { font-family:'Shippori Mincho B1',serif; font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
+.sum-big em, .sum-mid em { font-size:14px; font-style:normal; margin-left:3px; opacity:.8; }
+.sum-mid { font-family:'Shippori Mincho B1',serif; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; }
+.sum-sub { font-size:11px; opacity:.7; line-height:1.4; }
+.card { background:var(--paper2); border:1px solid var(--line); border-radius:18px; padding:clamp(16px,3vw,26px); margin-bottom:18px; }
+.card-title { font-family:'Shippori Mincho B1',serif; font-size:18px; font-weight:700; margin:0 0 18px; display:flex; align-items:center; gap:12px; letter-spacing:.03em; }
+.card-no { flex:none; width:28px; height:28px; border-radius:8px; background:var(--clay); color:var(--paper2); display:grid; place-items:center; font-size:14px; }
+.grid2 { display:grid; grid-template-columns:repeat(2,1fr); gap:12px 20px; }
+.field { display:flex; flex-direction:column; gap:6px; }
+.field-label { font-size:13px; color:var(--sub); font-weight:500; }
+.hint { font-style:normal; font-size:11px; color:var(--clay); }
+.field-input { display:flex; align-items:center; border-bottom:1.5px solid var(--line); transition:border-color .2s; }
+.field-input:focus-within { border-color:var(--indigo); }
+.field-input input, .field-input select { flex:1; border:0; background:transparent; font-size:18px; font-weight:500; padding:6px 2px; color:var(--ink); width:100%; font-variant-numeric:tabular-nums; font-family:inherit; outline:none; }
+.field-input select { font-size:15px; cursor:pointer; }
+.unit { font-size:12px; color:var(--sub); padding-left:6px; white-space:nowrap; }
+.divider { height:1px; background:var(--line); margin:18px 0; }
+.checkrow { display:flex; align-items:flex-start; gap:10px; margin:16px 0; font-size:13px; color:var(--sub); line-height:1.5; cursor:pointer; }
+.cbox { flex:none; width:22px; height:22px; border-radius:6px; border:1.5px solid var(--line); background:var(--paper); display:grid; place-items:center; color:#fff; font-size:13px; }
+.cbox.on { background:var(--indigo); border-color:var(--indigo); }
+.rollup { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.rollup > div { flex:1; min-width:120px; background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:2px; }
+.rollup span { font-size:11px; color:var(--sub); }
+.rollup b { font-size:16px; font-variant-numeric:tabular-nums; font-family:'Shippori Mincho B1',serif; }
+.rollup-strong { background:var(--indigo)!important; border-color:var(--indigo)!important; }
+.rollup-strong span { color:#c9d2e8; } .rollup-strong b { color:var(--paper2); }
+.toggle, .seg { display:flex; gap:8px; margin-bottom:18px; }
+.seg { margin:14px 0 4px; }
+.toggle button, .seg button { flex:1; padding:11px; border:1.5px solid var(--line); background:var(--paper); border-radius:10px; font-family:inherit; font-size:13px; font-weight:500; color:var(--sub); cursor:pointer; transition:all .18s; }
+.toggle button.on, .seg button.on { background:var(--indigo); color:var(--paper2); border-color:var(--indigo); }
+.note { font-size:12px; color:var(--sub); line-height:1.7; margin:14px 0 0; }
+.mtable, .rtable, .ltable, .maint { width:100%; font-variant-numeric:tabular-nums; }
+.mtable-head, .mtable-row { display:grid; grid-template-columns:1fr 1.4fr 1.4fr; gap:8px; align-items:center; }
+.mtable-head { font-size:11px; color:var(--sub); padding:0 4px 8px; border-bottom:1px solid var(--line); }
+.mtable-row { padding:5px 0; }
+.mm { font-size:13px; color:var(--sub); }
+.mc input { width:100%; border:1px solid var(--line); border-radius:8px; padding:7px 8px; font-size:14px; background:var(--paper); text-align:right; font-variant-numeric:tabular-nums; font-family:inherit; outline:none; }
+.mc input:focus { border-color:var(--indigo); }
+.rtable-head, .rtable-row { display:grid; grid-template-columns:.8fr 1fr 1fr .9fr .9fr 1.1fr; gap:6px; font-size:13px; }
+.ded-grid { grid-template-columns:.9fr 1fr .8fr .8fr .8fr .9fr!important; }
+.rtable-head { font-size:11px; color:var(--sub); padding:0 0 8px; border-bottom:1px solid var(--line); }
+.rtable-row { padding:7px 0; border-bottom:1px dashed var(--line); text-align:right; }
+.rtable-row > span:first-child, .rtable-head > span:first-child { text-align:left; }
+.rm { color:var(--sub); display:flex; align-items:center; gap:5px; }
+.bonus-tag { font-style:normal; font-size:9px; background:var(--clay); color:#fff; border-radius:4px; padding:1px 4px; }
+.minus { color:var(--green); }
+.win { color:var(--clay); font-weight:700; }
+.rtotal { font-weight:700; color:var(--indigo); }
+.rtable-foot { border-bottom:0; border-top:2px solid var(--indigo); font-weight:700; margin-top:2px; }
+.rtable-foot > span:first-child { color:var(--ink); }
+.chart { margin-bottom:18px; }
+.legend { display:flex; gap:16px; flex-wrap:wrap; margin:10px 2px 0; font-size:12px; color:var(--sub); }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.ltable-head, .ltable-row { display:grid; grid-template-columns:.9fr 1fr 1fr 1fr 1fr 1.1fr; gap:6px; font-size:13px; text-align:right; }
+.ltable-head { font-size:11px; color:var(--sub); padding:0 0 8px; border-bottom:1px solid var(--line); }
+.ltable-head > span:first-child { text-align:left; }
+.ltable-row { padding:8px 0; border-bottom:1px dashed var(--line); }
+.ly { text-align:left; color:var(--sub); font-weight:500; }
+.ltable-foot { font-size:11px; color:var(--sub); text-align:right; padding-top:8px; }
+.maint-head, .maint-row { display:grid; grid-template-columns:1.6fr 1fr 1.1fr 32px; gap:8px; align-items:center; }
+.maint-head { font-size:11px; color:var(--sub); padding:0 4px 8px; border-bottom:1px solid var(--line); }
+.maint-row { padding:5px 0; }
+.m-name { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:14px; background:var(--paper); font-family:inherit; outline:none; }
+.m-num { display:flex; align-items:center; gap:4px; }
+.m-num input { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; font-size:14px; text-align:right; background:var(--paper); font-variant-numeric:tabular-nums; font-family:inherit; outline:none; }
+.m-num em { font-style:normal; font-size:11px; color:var(--sub); }
+.m-del { border:0; background:transparent; color:var(--sub); font-size:20px; cursor:pointer; line-height:1; }
+.m-del:hover { color:var(--clay); }
+.m-add { margin-top:12px; width:100%; padding:11px; border:1.5px dashed var(--line); background:transparent; border-radius:10px; color:var(--indigo); font-family:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+.m-add:hover { border-color:var(--indigo); background:var(--paper); }
+.foot { font-size:11px; color:var(--sub); line-height:1.7; margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
+.loading { text-align:center; padding:80px 20px; color:var(--sub); font-size:14px; }
+@media (max-width:680px){
+  .summary { grid-template-columns:repeat(2,1fr); }
+  .grid2 { grid-template-columns:1fr; }
+  .hero { gap:14px; }
+  .rtable-head, .rtable-row { font-size:11px; grid-template-columns:.7fr 1fr 1fr .8fr .8fr 1fr; gap:3px; }
+  .ded-grid { grid-template-columns:.9fr 1fr .7fr .7fr .7fr .8fr!important; }
+  .ltable-head, .ltable-row { font-size:11px; gap:3px; }
+}
+</style>
+</head>
+<body>
+<div id="root"><div class="loading">読み込み中…</div></div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const yen = (n) => Math.round(n || 0).toLocaleString("ja-JP");
+const man = (n) => (Math.round((n || 0) / 1000) / 10).toLocaleString("ja-JP");
+const MONTHS = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+const BONUS_IDX = [6, 11];
+const sum = (a) => a.reduce((x, y) => x + (y || 0), 0);
+
+function buildSchedule({ loanMan, rateAnnual, years, method, bonusRatio, mode, manualMonthly, manualBonus }) {
+  const n = Math.max(1, Math.round(years * 12));
+  const monthly = new Array(n).fill(0);
+  const bonus = new Array(n).fill(0);
+  const balance = new Array(n).fill(0);
+  const P = loanMan * 10000;
+  if (mode === "manual") {
+    for (let i = 0; i < n; i++) { monthly[i] = manualMonthly; balance[i] = Math.max(0, P * (1 - (i + 1) / n)); }
+    if (manualBonus > 0) for (let y = 0; y < years; y++) BONUS_IDX.forEach((bi) => { const mi = y * 12 + bi; if (mi < n) bonus[mi] = manualBonus; });
+    const totalPaid = sum(monthly) + sum(bonus);
+    return { monthly, bonus, balance, repMonthly: manualMonthly, repBonus: manualBonus, lastMonthly: manualMonthly, totalInterest: totalPaid - P, totalPaid, n };
+  }
+  const rM = rateAnnual / 100 / 12;
+  const bonusP = P * bonusRatio;
+  const monthP = P - bonusP;
+  const mBal = new Array(n).fill(0);
+  if (method === "元金均等") {
+    const pp = monthP / n; let bal = monthP;
+    for (let i = 0; i < n; i++) { monthly[i] = pp + bal * rM; bal -= pp; mBal[i] = Math.max(0, bal); }
+  } else {
+    const pay = rM === 0 ? monthP / n : (monthP * rM) / (1 - Math.pow(1 + rM, -n));
+    let bal = monthP;
+    for (let i = 0; i < n; i++) { const interest = bal * rM; bal -= (pay - interest); monthly[i] = pay; mBal[i] = Math.max(0, bal); }
+  }
+  const bBal = new Array(n).fill(0);
+  let repBonus = 0;
+  if (bonusP > 0) {
+    const bn = Math.max(1, years * 2);
+    const rB = rateAnnual / 100 / 2;
+    const pays = [], bals = [];
+    if (method === "元金均等") {
+      const pp = bonusP / bn; let bal = bonusP;
+      for (let k = 0; k < bn; k++) { pays.push(pp + bal * rB); bal -= pp; bals.push(Math.max(0, bal)); }
+    } else {
+      const bpay = rB === 0 ? bonusP / bn : (bonusP * rB) / (1 - Math.pow(1 + rB, -bn));
+      let bal = bonusP;
+      for (let k = 0; k < bn; k++) { const interest = bal * rB; bal -= (bpay - interest); pays.push(bpay); bals.push(Math.max(0, bal)); }
+    }
+    repBonus = pays[0] || 0;
+    let k = 0, curBal = bonusP;
+    for (let i = 0; i < n; i++) {
+      const m = i % 12;
+      if (BONUS_IDX.includes(m) && k < pays.length) { bonus[i] += pays[k]; curBal = bals[k]; k++; }
+      bBal[i] = curBal;
+    }
+  }
+  for (let i = 0; i < n; i++) balance[i] = mBal[i] + (bonusP > 0 ? bBal[i] : 0);
+  const totalPaid = sum(monthly) + sum(bonus);
+  return { monthly, bonus, balance, repMonthly: monthly[0], repBonus, lastMonthly: monthly[n - 1], totalInterest: totalPaid - P, totalPaid, n };
+}
+
+function getLimit(kind, type, year, kosodate) {
+  const after2026 = year >= 2026;
+  if (kind === "new") {
+    const map = after2026
+      ? { chouki: kosodate ? 5000 : 4500, zeh: kosodate ? 4500 : 3500, shoene: kosodate ? 3000 : 2000, sonota: 0 }
+      : { chouki: kosodate ? 5000 : 4500, zeh: kosodate ? 4500 : 3500, shoene: kosodate ? 4000 : 3000, sonota: 0 };
+    return { limitMan: map[type], dyears: type === "sonota" ? 0 : 13 };
+  }
+  if (after2026) {
+    const map = { chouki: kosodate ? 4500 : 3500, zeh: kosodate ? 4500 : 3500, shoene: kosodate ? 3000 : 2000, sonota: 2000 };
+    return { limitMan: map[type], dyears: type === "sonota" ? 10 : 13 };
+  }
+  const map = { chouki: 3000, zeh: 3000, shoene: 2000, sonota: 2000 };
+  return { limitMan: map[type], dyears: 10 };
+}
+
+function progressiveTax(x) {
+  if (x <= 1950000) return x * 0.05;
+  if (x <= 3300000) return x * 0.10 - 97500;
+  if (x <= 6950000) return x * 0.20 - 427500;
+  if (x <= 9000000) return x * 0.23 - 636000;
+  if (x <= 18000000) return x * 0.33 - 1536000;
+  if (x <= 40000000) return x * 0.40 - 2796000;
+  return x * 0.45 - 4796000;
+}
+function estimateDeductibleTax(incomeMan, dependents) {
+  const income = incomeMan * 10000;
+  let k;
+  if (income <= 1625000) k = 550000;
+  else if (income <= 1800000) k = income * 0.4 - 100000;
+  else if (income <= 3600000) k = income * 0.3 + 80000;
+  else if (income <= 6600000) k = income * 0.2 + 440000;
+  else if (income <= 8500000) k = income * 0.1 + 1100000;
+  else k = 1950000;
+  const emp = Math.max(0, income - k);
+  const shakai = income * 0.15;
+  const taxableI = Math.max(0, emp - shakai - 480000 - dependents * 380000);
+  const taxableR = Math.max(0, emp - shakai - 430000 - dependents * 330000);
+  const it = Math.max(0, progressiveTax(taxableI));
+  const rc = Math.min(taxableR * 0.05, 97500);
+  return it + rc;
+}
+
+const HOUSE_TYPES = [
+  { key: "chouki", label: "長期優良・低炭素住宅" },
+  { key: "zeh", label: "ZEH水準省エネ住宅" },
+  { key: "shoene", label: "省エネ基準適合住宅" },
+  { key: "sonota", label: "その他の住宅" },
+];
+
+function Field({ label, value, onChange, unit = "円", step = 1, hint, placeholder }) {
+  return (
+    <label className="field">
+      <span className="field-label">{label}{hint && <em className="hint"> {hint}</em>}</span>
+      <span className="field-input">
+        <input type="number" inputMode="decimal" step={step} placeholder={placeholder}
+          value={value === 0 && placeholder ? "" : value}
+          onChange={(e) => onChange(e.target.value === "" ? 0 : parseFloat(e.target.value))} />
+        <span className="unit">{unit}</span>
+      </span>
+    </label>
+  );
+}
+function Section({ title, no, children }) {
+  return (
+    <section className="card">
+      <h2 className="card-title"><span className="card-no">{no}</span>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function LongTermChart({ data }) {
+  const W = 700, H = 300, padL = 50, padB = 28, padT = 12, padR = 10;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const series = data.map((d) => ({ year: d.year, loan: d.loan / 10000, run: (d.running - d.deduct) / 10000, maint: d.maint / 10000 }));
+  const maxV = Math.max(1, ...series.map((s) => s.loan + s.run + s.maint));
+  const niceMax = Math.ceil(maxV / 1000) * 1000 || 1000;
+  const bw = cw / series.length * 0.55;
+  const gap = cw / series.length;
+  const yOf = (v) => padT + ch - (v / niceMax) * ch;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(niceMax * t));
+  const colors = { loan: "#2b3a67", run: "#6a7ba8", maint: "#b5532a" };
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }}>
+        {ticks.map((t, i) => (
+          <g key={i}>
+            <line x1={padL} y1={yOf(t)} x2={W - padR} y2={yOf(t)} stroke="#d8d2c4" strokeDasharray="2 4" />
+            <text x={padL - 8} y={yOf(t) + 4} textAnchor="end" fontSize="11" fill="#5b5648">{t.toLocaleString()}</text>
+          </g>
+        ))}
+        {series.map((s, i) => {
+          const cx = padL + gap * i + (gap - bw) / 2;
+          const hLoan = (s.loan / niceMax) * ch;
+          const hRun = (s.run / niceMax) * ch;
+          const hMaint = (s.maint / niceMax) * ch;
+          let y = padT + ch;
+          const segs = [];
+          y -= hLoan; segs.push(<rect key="l" x={cx} y={y} width={bw} height={hLoan} fill={colors.loan} />);
+          y -= hRun; segs.push(<rect key="r" x={cx} y={y} width={bw} height={hRun} fill={colors.run} />);
+          y -= hMaint; segs.push(<rect key="m" x={cx} y={y} width={bw} height={hMaint} fill={colors.maint} />);
+          return (
+            <g key={i}>
+              {segs}
+              <text x={cx + bw / 2} y={H - padB + 16} textAnchor="middle" fontSize="11" fill="#5b5648">{s.year}年</text>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="legend">
+        <span><i style={{ background: colors.loan }}></i>ローン</span>
+        <span><i style={{ background: colors.run }}></i>維持費（控除後）</span>
+        <span><i style={{ background: colors.maint }}></i>メンテ</span>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [house, setHouse] = useState(3000);
+  const [misc, setMisc] = useState(200);
+  const [exterior, setExterior] = useState(300);
+  const [furniture, setFurniture] = useState(300);
+  const [land, setLand] = useState(1000);
+  const [ownFunds, setOwnFunds] = useState(200);
+  const [gift, setGift] = useState(300);
+  const [subsidy, setSubsidy] = useState(0);
+  const [mode, setMode] = useState("auto");
+  const [rate, setRate] = useState(1.0);
+  const [years, setYears] = useState(35);
+  const [method, setMethod] = useState("元利均等");
+  const [bonusRatio, setBonusRatio] = useState(0);
+  const [manualMonthly, setManualMonthly] = useState(100000);
+  const [manualBonus, setManualBonus] = useState(0);
+  const [water, setWater] = useState(3000);
+  const [tax, setTax] = useState(10000);
+  const [fire, setFire] = useState(0);
+  const [maint, setMaint] = useState(0);
+  const [repair, setRepair] = useState(0);
+  const [elec, setElec] = useState([25000,23000,20000,15000,15000,15000,18000,20000,18000,15000,15000,19000]);
+  const [solar, setSolar] = useState(new Array(12).fill(0));
+  const [kind, setKind] = useState("new");
+  const [htype, setHtype] = useState("chouki");
+  const [moveYear, setMoveYear] = useState(2026);
+  const [kosodate, setKosodate] = useState(false);
+  const [income, setIncome] = useState(600);
+  const [dependents, setDependents] = useState(1);
+  const [manualTax, setManualTax] = useState(0);
+  const [maintList, setMaintList] = useState([
+    { name: "外壁塗装", cycle: 15, cost: 100 },
+    { name: "屋根メンテナンス", cycle: 20, cost: 80 },
+    { name: "給湯器交換", cycle: 12, cost: 30 },
+    { name: "シロアリ防除", cycle: 5, cost: 15 },
+    { name: "クロス・内装", cycle: 10, cost: 60 },
+    { name: "給排水設備", cycle: 20, cost: 50 },
+  ]);
+
+  const buildingTotal = house + misc + exterior + furniture;
+  const grandTotal = buildingTotal + land;
+  const fundsTotal = ownFunds + gift + subsidy;
+  const loanMan = Math.max(0, grandTotal - fundsTotal);
+
+  const sched = useMemo(() => buildSchedule({ loanMan, rateAnnual: rate, years, method, bonusRatio, mode, manualMonthly, manualBonus }),
+    [loanMan, rate, years, method, bonusRatio, mode, manualMonthly, manualBonus]);
+
+  const ded = useMemo(() => {
+    const lim = getLimit(kind, htype, moveYear, kosodate);
+    const B = lim.limitMan * 10000 * 0.007;
+    const C = manualTax > 0 ? manualTax : estimateDeductibleTax(income, dependents);
+    const rows = [];
+    for (let k = 1; k <= lim.dyears; k++) {
+      const idx = k * 12 - 1;
+      const bal = idx < sched.n ? sched.balance[idx] : 0;
+      const A = bal * 0.007;
+      rows.push({ year: k, bal, A, B, C, amount: Math.max(0, Math.min(A, B, C)) });
+    }
+    const total = sum(rows.map((r) => r.amount));
+    return { limitMan: lim.limitMan, dyears: lim.dyears, B, C, rows, total, year1: rows[0]?.amount || 0 };
+  }, [kind, htype, moveYear, kosodate, income, dependents, manualTax, sched]);
+
+  const deductMonthly = ded.year1 / 12;
+  const estimatedC = estimateDeductibleTax(income, dependents);
+  const flatMonthly = water + tax + fire + maint + repair;
+  const annualElec = sum(elec);
+  const annualSolar = sum(solar);
+
+  const monthlyRows = MONTHS.map((m, i) => {
+    const loan = sched.monthly[i] || 0, bonus = sched.bonus[i] || 0;
+    const e = elec[i] || 0, s = solar[i] || 0;
+    return { m, loan, bonus, elec: e, solar: s, total: loan + bonus + e - s + flatMonthly - deductMonthly };
+  });
+  const annualTotal = sum(monthlyRows.map((r) => r.total));
+  const normalMonth = (sched.monthly[0] || 0) + flatMonthly + annualElec / 12 - annualSolar / 12 - deductMonthly;
+  const bonusMonth = normalMonth + (sched.repBonus || 0);
+
+  const milestones = [10, 20, 30, 40, 50, 60];
+  const annualRunning = flatMonthly * 12 + annualElec - annualSolar;
+  const dedCum = (Y) => sum(ded.rows.filter((r) => r.year <= Y).map((r) => r.amount));
+  const longTerm = milestones.map((Y) => {
+    const months = Math.min(Y * 12, sched.n);
+    let loanCum = 0;
+    for (let i = 0; i < months; i++) loanCum += sched.monthly[i] + sched.bonus[i];
+    const running = annualRunning * Y;
+    const deduct = dedCum(Y);
+    const maintCum = maintList.reduce((a, it) => a + Math.floor(Y / Math.max(1, it.cycle)) * it.cost * 10000, 0);
+    return { year: Y, loan: loanCum, running, deduct, maint: maintCum, total: loanCum + running - deduct + maintCum };
+  });
+  const payoffYear = Math.ceil(sched.n / 12);
+
+  const setElecAt = (i, v) => setElec((p) => p.map((x, k) => (k === i ? v : x)));
+  const setSolarAt = (i, v) => setSolar((p) => p.map((x, k) => (k === i ? v : x)));
+  const setMaintAt = (i, key, v) => setMaintList((p) => p.map((it, k) => (k === i ? { ...it, [key]: v } : it)));
+
+  return (
+    <div className="wrap">
+      <header className="hero">
+        <div className="hero-mark">家</div>
+        <div>
+          <p className="kicker">HOUSING · REAL COST</p>
+          <h1>住宅リアル支払い<br />シミュレーター</h1>
+          <p className="lede">家の総額から「毎月ほんとうに出ていくお金」を、ローン返済・光熱費・税金・維持費・売電・住宅ローン控除まで含めて、長期まで見える化します。</p>
+        </div>
+      </header>
+
+      <div className="summary">
+        <div className="sum-card hilite">
+          <span className="sum-label">通常月のリアル支払い</span>
+          <span className="sum-big">{yen(normalMonth)}<em>円</em></span>
+          <span className="sum-sub">年間 約 {man(annualTotal)} 万円</span>
+        </div>
+        <div className="sum-card">
+          <span className="sum-label">ボーナス月</span>
+          <span className="sum-mid">{yen(bonusMonth)}<em>円</em></span>
+          <span className="sum-sub">{sched.repBonus > 0 ? `うちボーナス返済 ${yen(sched.repBonus)}円` : "ボーナス払いなし"}</span>
+        </div>
+        <div className="sum-card">
+          <span className="sum-label">借入額</span>
+          <span className="sum-mid">{man(loanMan*10000)}<em>万円</em></span>
+          <span className="sum-sub">総額 {grandTotal.toLocaleString()} − 自己/贈与/補助 {fundsTotal.toLocaleString()}</span>
+        </div>
+        <div className="sum-card">
+          <span className="sum-label">住宅ローン控除 {ded.dyears}年合計</span>
+          <span className="sum-mid">{man(ded.total)}<em>万円</em></span>
+          <span className="sum-sub">1年目 約 {man(ded.year1)} 万円</span>
+        </div>
+      </div>
+
+      <Section no="1" title="物件価格（単位：万円）">
+        <div className="grid2">
+          <Field label="家の価格" value={house} onChange={setHouse} unit="万円" step={10} />
+          <Field label="諸費用" value={misc} onChange={setMisc} unit="万円" step={10} />
+          <Field label="外構" value={exterior} onChange={setExterior} unit="万円" step={10} />
+          <Field label="家具・家電 他" value={furniture} onChange={setFurniture} unit="万円" step={10} />
+          <Field label="土地の価格" value={land} onChange={setLand} unit="万円" step={10} />
+        </div>
+        <div className="divider" />
+        <div className="grid2">
+          <Field label="自己資金" value={ownFunds} onChange={setOwnFunds} unit="万円" step={10} hint="差し引き" />
+          <Field label="贈与資金" value={gift} onChange={setGift} unit="万円" step={10} hint="差し引き" />
+          <Field label="補助金" value={subsidy} onChange={setSubsidy} unit="万円" step={10} hint="差し引き" />
+        </div>
+        <div className="rollup">
+          <div><span>建物合計</span><b>{buildingTotal.toLocaleString()} 万円</b></div>
+          <div><span>総合計</span><b>{grandTotal.toLocaleString()} 万円</b></div>
+          <div className="rollup-strong"><span>ローン借入額</span><b>{loanMan.toLocaleString()} 万円</b></div>
+        </div>
+      </Section>
+
+      <Section no="2" title="住宅ローン">
+        <div className="toggle">
+          <button className={mode==="auto"?"on":""} onClick={() => setMode("auto")}>金利・期間から自動計算</button>
+          <button className={mode==="manual"?"on":""} onClick={() => setMode("manual")}>月々返済額を手動入力</button>
+        </div>
+        {mode === "auto" ? (
+          <React.Fragment>
+            <div className="grid2">
+              <Field label="金利（年）" value={rate} onChange={setRate} unit="%" step={0.05} />
+              <Field label="返済期間" value={years} onChange={setYears} unit="年" step={1} />
+              <Field label="ボーナス返済の割合" value={Math.round(bonusRatio*100)} onChange={(v)=>setBonusRatio(Math.min(100,Math.max(0,v))/100)} unit="%" step={5} hint="借入のうち" />
+            </div>
+            <div className="seg">
+              <button className={method==="元利均等"?"on":""} onClick={()=>setMethod("元利均等")}>元利均等</button>
+              <button className={method==="元金均等"?"on":""} onClick={()=>setMethod("元金均等")}>元金均等</button>
+            </div>
+            <div className="rollup">
+              <div><span>毎月の返済</span><b>{yen(sched.repMonthly)} 円</b></div>
+              {sched.repBonus>0 && <div><span>ボーナス時(年2回)</span><b>{yen(sched.repBonus)} 円</b></div>}
+              {method==="元金均等" && <div><span>初回→最終</span><b>{yen(sched.monthly[0])}→{yen(sched.lastMonthly)} 円</b></div>}
+            </div>
+          </React.Fragment>
+        ) : (
+          <React.Fragment>
+            <div className="grid2">
+              <Field label="毎月の返済額" value={manualMonthly} onChange={setManualMonthly} unit="円" step={1000} />
+              <Field label="ボーナス時の返済額" value={manualBonus} onChange={setManualBonus} unit="円" step={1000} hint="年2回 / なければ0" />
+              <Field label="返済期間" value={years} onChange={setYears} unit="年" step={1} hint="長期試算用" />
+              <Field label="金利（控除計算の残高用）" value={rate} onChange={setRate} unit="%" step={0.05} hint="残高推定" />
+            </div>
+            <p className="note">手動モードでは月々・ボーナスの入力額をそのまま使います。金利は住宅ローン控除（年末残高）の推定にのみ使います。</p>
+          </React.Fragment>
+        )}
+      </Section>
+
+      <Section no="3" title="毎月の固定費（円 / 月）">
+        <div className="grid2">
+          <Field label="水道代" value={water} onChange={setWater} step={500} />
+          <Field label="税金（固定資産税ほか・月割）" value={tax} onChange={setTax} step={1000} />
+          <Field label="火災保険（月割）" value={fire} onChange={setFire} step={500} />
+          <Field label="維持管理費" value={maint} onChange={setMaint} step={500} />
+          <Field label="修繕積立費" value={repair} onChange={setRepair} step={500} />
+        </div>
+      </Section>
+
+      <Section no="4" title="光熱費・売電収入（月別 / 円）">
+        <div className="mtable">
+          <div className="mtable-head"><span>月</span><span>電気代</span><span>売電収入</span></div>
+          {MONTHS.map((m, i) => (
+            <div className="mtable-row" key={m}>
+              <span className="mm">{m}</span>
+              <span className="mc"><input type="number" value={elec[i]} onChange={(e)=>setElecAt(i, e.target.value===""?0:parseFloat(e.target.value))} /></span>
+              <span className="mc"><input type="number" value={solar[i]} onChange={(e)=>setSolarAt(i, e.target.value===""?0:parseFloat(e.target.value))} /></span>
+            </div>
+          ))}
+        </div>
+        <p className="note">電気代 年間 {yen(annualElec)} 円 / 売電 年間 {yen(annualSolar)} 円（売電はマイナス計上）</p>
+      </Section>
+
+      <Section no="5" title="住宅ローン控除（減税）">
+        <p className="note" style={{marginTop:0, marginBottom:16}}>各年の控除額は <b>(A) 年末残高×0.7%</b>・<b>(B) 年間の最大控除額</b>・<b>(C) 控除対象税額（所得税＋住民税）</b> の<b>いちばん少ない額</b>で計算します。</p>
+        <div className="toggle">
+          <button className={kind==="new"?"on":""} onClick={()=>setKind("new")}>新築・買取再販</button>
+          <button className={kind==="used"?"on":""} onClick={()=>setKind("used")}>中古（既存）</button>
+        </div>
+        <div className="grid2">
+          <label className="field">
+            <span className="field-label">住宅の種類</span>
+            <span className="field-input">
+              <select value={htype} onChange={(e)=>setHtype(e.target.value)}>
+                {HOUSE_TYPES.map((t)=><option key={t.key} value={t.key}>{t.label}</option>)}
+              </select>
+            </span>
+          </label>
+          <Field label="入居（居住開始）年" value={moveYear} onChange={setMoveYear} unit="年" step={1} />
+          <Field label="年収（給与収入）" value={income} onChange={setIncome} unit="万円" step={10} hint="(C)の概算用" />
+          <Field label="扶養家族" value={dependents} onChange={setDependents} unit="人" step={1} hint="配偶者・16歳以上" />
+        </div>
+        <label className="checkrow" onClick={()=>setKosodate(!kosodate)}>
+          <span className={"cbox"+(kosodate?" on":"")}>{kosodate?"✓":""}</span>
+          <span>子育て世帯・若者夫婦世帯（19歳未満の子がいる、または夫婦どちらかが40歳未満）</span>
+        </label>
+        <Field label="控除対象税額(C)を手動指定" value={manualTax} onChange={setManualTax} unit="円/年" step={10000} placeholder={`概算 ${yen(estimatedC)}`} hint="任意・空欄で概算" />
+        <div className="rollup">
+          <div><span>年末残高の上限</span><b>{ded.limitMan.toLocaleString()} 万円</b></div>
+          <div><span>(B) 年間最大控除額</span><b>{man(ded.B)} 万円</b></div>
+          <div><span>(C) 控除対象税額</span><b>{man(ded.C)} 万円</b></div>
+          <div className="rollup-strong"><span>控除期間 / 合計</span><b>{ded.dyears}年 / {man(ded.total)}万円</b></div>
+        </div>
+        {ded.dyears > 0 ? (
+          <div className="rtable" style={{marginTop:18}}>
+            <div className="rtable-head ded-grid"><span>控除年</span><span>年末残高</span><span>(A)0.7%</span><span>(B)上限</span><span>(C)税額</span><span>控除額</span></div>
+            {ded.rows.map((r) => (
+              <div className="rtable-row ded-grid" key={r.year}>
+                <span className="rm">{r.year}年目</span>
+                <span>{man(r.bal)}</span>
+                <span className={Math.abs(r.A-r.amount)<1?"win":""}>{man(r.A)}</span>
+                <span className={Math.abs(r.B-r.amount)<1?"win":""}>{man(r.B)}</span>
+                <span className={Math.abs(r.C-r.amount)<1?"win":""}>{man(r.C)}</span>
+                <span className="rtotal">{man(r.amount)}</span>
+              </div>
+            ))}
+          </div>
+        ) : <p className="note">この条件は住宅ローン控除の対象外です。</p>}
+        <p className="note">毎月のリアル支払いからは 1年目の控除を月割した {yen(deductMonthly)} 円/月を差し引いています。(C)は給与所得者を前提とした概算です。正確な額は源泉徴収票や税務署・専門家でご確認ください。単位：万円。</p>
+      </Section>
+
+      <Section no="6" title="1年目：月別の「家にかかる費用」">
+        <div className="rtable">
+          <div className="rtable-head"><span>月</span><span>ローン</span><span>光熱-売電</span><span>固定費</span><span>控除</span><span>合計</span></div>
+          {monthlyRows.map((r) => (
+            <div className="rtable-row" key={r.m}>
+              <span className="rm">{r.m}{r.bonus>0 && <em className="bonus-tag">賞</em>}</span>
+              <span>{yen(r.loan + r.bonus)}</span>
+              <span>{yen(r.elec - r.solar)}</span>
+              <span>{yen(flatMonthly)}</span>
+              <span className="minus">-{yen(deductMonthly)}</span>
+              <span className="rtotal">{yen(r.total)}</span>
+            </div>
+          ))}
+          <div className="rtable-row rtable-foot">
+            <span>年間</span>
+            <span>{yen(sum(monthlyRows.map(r=>r.loan+r.bonus)))}</span>
+            <span>{yen(annualElec-annualSolar)}</span>
+            <span>{yen(flatMonthly*12)}</span>
+            <span className="minus">-{yen(deductMonthly*12)}</span>
+            <span className="rtotal">{yen(annualTotal)}</span>
+          </div>
+        </div>
+      </Section>
+
+      <Section no="7" title="長期推移（累計コスト）">
+        <div className="chart">
+          <LongTermChart data={longTerm} />
+          <p className="note">単位：万円。維持費は住宅ローン控除を差し引いた後。ローンは {payoffYear} 年で完済する前提です。</p>
+        </div>
+        <div className="ltable">
+          <div className="ltable-head"><span>経過</span><span>ローン</span><span>維持費</span><span>メンテ</span><span>控除</span><span>累計</span></div>
+          {longTerm.map((d) => (
+            <div className="ltable-row" key={d.year}>
+              <span className="ly">{d.year}年</span>
+              <span>{man(d.loan)}</span>
+              <span>{man(d.running)}</span>
+              <span>{man(d.maint)}</span>
+              <span className="minus">-{man(d.deduct)}</span>
+              <span className="rtotal">{man(d.total)}</span>
+            </div>
+          ))}
+          <div className="ltable-foot">単位：万円</div>
+        </div>
+      </Section>
+
+      <Section no="8" title="メンテ一覧（編集できます）">
+        <div className="maint">
+          <div className="maint-head"><span>項目</span><span>周期</span><span>1回の費用</span><span></span></div>
+          {maintList.map((it, i) => (
+            <div className="maint-row" key={i}>
+              <input className="m-name" value={it.name} onChange={(e)=>setMaintAt(i,"name",e.target.value)} />
+              <span className="m-num"><input type="number" value={it.cycle} onChange={(e)=>setMaintAt(i,"cycle",parseFloat(e.target.value)||0)} /><em>年</em></span>
+              <span className="m-num"><input type="number" value={it.cost} onChange={(e)=>setMaintAt(i,"cost",parseFloat(e.target.value)||0)} /><em>万円</em></span>
+              <button className="m-del" onClick={()=>setMaintList((p)=>p.filter((_,k)=>k!==i))}>×</button>
+            </div>
+          ))}
+          <button className="m-add" onClick={()=>setMaintList((p)=>[...p,{name:"新しい項目",cycle:10,cost:20}])}>＋ 項目を追加</button>
+        </div>
+        <p className="note">初期値は一般的な目安です。実際の見積りに合わせて自由に書き換えてください。</p>
+      </Section>
+
+      <footer className="foot">
+        試算は概算です。実際の金利・税額・控除・保険料は契約や制度で変わります。重要な判断の前に金融機関や税務署・専門家にご確認ください。
+      </footer>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
